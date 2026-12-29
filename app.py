@@ -41,17 +41,46 @@ st.markdown("""
 
 
 # ==========================================
-# CLEAR PREVIOUS RESULTS WHEN INPUT CHANGES
+# AUTOMATIC ENGLISH CORRECTION
 # ==========================================
 
-def clear_previous_results():
+def automatically_correct_text():
 
+    text = st.session_state.get("user_input", "").strip()
+
+    # CLEAR OLD RESULTS
     st.session_state.pop("corrected_text", None)
     st.session_state.pop("original_text", None)
-    st.session_state.pop("enhanced_prompt", None)
+    st.session_state.pop("correction_error", None)
 
-    st.session_state.pop("correction_input", None)
+    # CLEAR OLD PROMPT ENHANCEMENT
+    st.session_state.pop("enhanced_prompt", None)
     st.session_state.pop("enhancement_input", None)
+
+    if not text:
+        return
+
+    try:
+
+        corrected = correct_english(text)
+
+        if not corrected or not corrected.strip():
+
+            st.session_state["correction_error"] = (
+                "No corrected text was returned. Please try again."
+            )
+
+            return
+
+        st.session_state["original_text"] = text
+
+        st.session_state["corrected_text"] = corrected.strip()
+
+        st.session_state["correction_input"] = text
+
+    except Exception as error:
+
+        st.session_state["correction_error"] = str(error)
 
 
 # ==========================================
@@ -91,95 +120,29 @@ user_input = st.text_area(
         "explain me about artificial intelligence."
     ),
     key="user_input",
-    on_change=clear_previous_results
+    on_change=automatically_correct_text
 )
 
 st.caption(
-    "Enter a sentence, paragraph, question, or your own idea."
+    "Your English correction will update automatically when you change the input."
 )
 
 
 # ==========================================
-# ACTION BUTTONS
+# AUTOMATIC CORRECTION OUTPUT
 # ==========================================
 
-col1, col2 = st.columns(2)
+if st.session_state.get("correction_error"):
 
-with col1:
-
-    correction_button = st.button(
-        "✍️ Correct English",
-        use_container_width=True
+    st.error(
+        "English correction failed: "
+        + st.session_state["correction_error"]
     )
 
-with col2:
-
-    enhancement_button = st.button(
-        "✨ Enhance AI Prompt",
-        use_container_width=True
-    )
-
-
-# ==========================================
-# ENGLISH CORRECTION
-# ==========================================
-
-if correction_button:
-
-    if not user_input.strip():
-
-        st.warning("Please enter some text first.")
-
-    else:
-
-        with st.spinner(
-            "Analyzing and correcting your English..."
-        ):
-
-            try:
-
-                corrected_text = correct_english(user_input)
-
-                if not corrected_text or not corrected_text.strip():
-
-                    st.warning(
-                        "No corrected text was returned. Please try again."
-                    )
-
-                else:
-
-                    st.session_state["original_text"] = user_input
-
-                    st.session_state["corrected_text"] = (
-                        corrected_text.strip()
-                    )
-
-                    st.session_state["correction_input"] = user_input
-
-                    # Clear the previous enhanced prompt
-                    st.session_state.pop("enhanced_prompt", None)
-                    st.session_state.pop("enhancement_input", None)
-
-                    st.success(
-                        "English correction completed successfully!"
-                    )
-
-            except Exception as error:
-
-                st.error(
-                    "English correction could not be completed."
-                )
-
-                st.exception(error)
-
-
-# ==========================================
-# DISPLAY CORRECTION RESULTS
-# ==========================================
 
 if (
-    "corrected_text" in st.session_state
-    and st.session_state.get("correction_input") == user_input
+    st.session_state.get("corrected_text")
+    and st.session_state.get("correction_input") == user_input.strip()
 ):
 
     st.divider()
@@ -223,6 +186,20 @@ if (
 
 
 # ==========================================
+# AI PROMPT ENHANCEMENT BUTTON
+# ==========================================
+
+st.divider()
+
+st.subheader("✨ Professional AI Prompt Enhancement")
+
+enhancement_button = st.button(
+    "Enhance AI Prompt",
+    use_container_width=True
+)
+
+
+# ==========================================
 # AI PROMPT ENHANCEMENT
 # ==========================================
 
@@ -256,12 +233,9 @@ if enhancement_button:
                         enhanced_result.strip()
                     )
 
-                    st.session_state["enhancement_input"] = user_input
-
-                    # Clear previous correction result
-                    st.session_state.pop("corrected_text", None)
-                    st.session_state.pop("original_text", None)
-                    st.session_state.pop("correction_input", None)
+                    st.session_state["enhancement_input"] = (
+                        user_input.strip()
+                    )
 
                     st.success(
                         "Professional AI prompt generated successfully!"
@@ -281,11 +255,9 @@ if enhancement_button:
 # ==========================================
 
 if (
-    "enhanced_prompt" in st.session_state
-    and st.session_state.get("enhancement_input") == user_input
+    st.session_state.get("enhanced_prompt")
+    and st.session_state.get("enhancement_input") == user_input.strip()
 ):
-
-    st.divider()
 
     st.subheader("🚀 Enhanced Professional AI Prompt")
 
