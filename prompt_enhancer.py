@@ -1,4 +1,29 @@
 
+import streamlit as st
+from google.genai import Client
+
+
+# ==========================================
+# INITIALIZE GEMINI CLIENT
+# ==========================================
+
+def get_gemini_client():
+
+    api_key = st.secrets.get("GEMINI_API_KEY", "")
+
+    if not api_key:
+        raise ValueError(
+            "Gemini API key is missing. "
+            "Please configure GEMINI_API_KEY in Streamlit Secrets."
+        )
+
+    return Client(api_key=api_key)
+
+
+# ==========================================
+# AI-BASED PROMPT ENHANCEMENT
+# ==========================================
+
 def enhance_prompt(user_input):
 
     if not user_input or not user_input.strip():
