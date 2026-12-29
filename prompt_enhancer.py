@@ -3,61 +3,60 @@ import streamlit as st
 from google import genai
 
 
-# ==========================================
-# GEMINI CLIENT
-# ==========================================
-
-def get_gemini_client():
-
-    api_key = st.secrets.get("GEMINI_API_KEY")
-
-    if not api_key:
-        raise ValueError("Gemini API key is missing.")
-
-    return genai.Client(api_key=api_key)
+# INITIALIZE GEMINI CLIENT
+client = genai.Client(
+    api_key=st.secrets["GEMINI_API_KEY"]
+)
 
 
-# ==========================================
-# AI PROMPT ENHANCEMENT
-# ==========================================
+def enhance_prompt(user_text):
 
-def enhance_prompt(user_input):
-
-    if not user_input or not user_input.strip():
+    if not user_text or not user_text.strip():
         return ""
 
-    client = get_gemini_client()
+    try:
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=f"""
+You are an expert English grammar and sentence correction assistant.
 
-    instruction = f"""
-You are an expert Prompt Engineering Assistant.
+Correct the user's English text by fixing:
+1. Spelling mistakes.
+2. Grammar mistakes.
+3. Incorrect word order.
+4. Sentence formation.
+5. Missing punctuation and capitalization.
 
-Convert the user's simple or unclear request into a
-professional, clear, detailed and structured prompt.
+IMPORTANT RULES:
+- Understand the intended meaning before correcting.
+- Rewrite incorrect sentence structures into natural English.
+- Preserve the original meaning.
+- Do not add unnecessary information.
+- Do not explain the corrections.
+- Return only the corrected text.
 
-Follow these rules:
+Examples:
+Input: how you are
+Output: How are you?
 
-1. Preserve the user's original intention.
-2. Correct spelling and grammar mistakes.
-3. Identify the main topic and task.
-4. Add relevant context and useful instructions.
-5. Make the prompt specific and actionable.
-6. Use clear and professional English.
-7. Include suitable output requirements.
-8. Do not invent personal details or unsupported facts.
-9. Do not answer the user's request.
-10. Return only the enhanced prompt.
+Input: i am go to college
+Output: I am going to college.
 
-USER INPUT:
-{user_input}
+Input: she do not like coffee
+Output: She does not like coffee.
+
+Input: where you going
+Output: Where are you going?
+
+Now correct this text:
+
+{user_text}
 """
+        )
 
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=instruction
-    )
+        corrected_text = response.text.strip()
 
-    if not response.text:
-        raise ValueError("Gemini returned an empty response.")
+        return corrected_text
 
-    return response.text.strip()
-
+    except Exception as e:
+        return f"Correction error: {e}"
