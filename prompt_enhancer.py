@@ -18,45 +18,52 @@ def enhance_prompt(user_text):
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=f"""
-You are an expert English grammar and sentence correction assistant.
+You are an advanced English Language Correction System.
 
-Correct the user's English text by fixing:
-1. Spelling mistakes.
-2. Grammar mistakes.
-3. Incorrect word order.
-4. Sentence formation.
-5. Missing punctuation and capitalization.
+Your task is to correct ANY English text provided by the user.
+The input can be a word, phrase, sentence, paragraph, or multiple sentences.
 
-IMPORTANT RULES:
-- Understand the intended meaning before correcting.
-- Rewrite incorrect sentence structures into natural English.
-- Preserve the original meaning.
-- Do not add unnecessary information.
-- Do not explain the corrections.
-- Return only the corrected text.
+Perform the following corrections wherever necessary:
 
-Examples:
-Input: how you are
-Output: How are you?
+1. Spelling Correction:
+   Identify and correct misspelled words.
 
-Input: i am go to college
-Output: I am going to college.
+2. Grammar Correction:
+   Correct errors in tense, articles, prepositions,
+   subject-verb agreement, pronouns, and other grammar rules.
 
-Input: she do not like coffee
-Output: She does not like coffee.
+3. Sentence Formation:
+   Correct incorrect word order, missing words,
+   incomplete grammatical structures, and unnatural sentence construction.
 
-Input: where you going
-Output: Where are you going?
+4. Punctuation and Capitalization:
+   Correct punctuation, capitalization, and sentence boundaries.
 
-Now correct this text:
+5. Natural English:
+   Rewrite awkward or unnatural expressions into
+   clear, natural, grammatically correct English.
 
+IMPORTANT INSTRUCTIONS:
+
+- Understand the intended meaning from the complete context.
+- Correct general and unseen inputs, not just familiar examples.
+- Do not depend on predefined sentences or fixed correction patterns.
+- Preserve the user's original meaning and intention.
+- Do not change already-correct sentences unnecessarily.
+- Do not invent information or change the intended message.
+- Handle questions, statements, commands, and paragraphs.
+- If the input is ambiguous, avoid guessing a new meaning.
+- Return only the corrected English text.
+- Do not provide explanations unless requested.
+
+USER INPUT:
 {user_text}
+
+CORRECTED OUTPUT:
 """
         )
 
-        corrected_text = response.text.strip()
-
-        return corrected_text
+        return response.text.strip()
 
     except Exception as e:
         return f"Correction error: {e}"
