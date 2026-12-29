@@ -16,7 +16,7 @@ st.set_page_config(
 
 
 # ==========================================
-# CUSTOM CSS - IMPROVED FONT SIZE
+# CUSTOM CSS
 # ==========================================
 
 st.markdown("""
@@ -34,19 +34,11 @@ st.markdown("""
     text-align: center;
     font-size: 19px;
     color: gray;
-    margin-bottom: 30px;
-}
-
-h2 {
-    font-size: 27px !important;
-}
-
-h3 {
-    font-size: 23px !important;
+    margin-bottom: 25px;
 }
 
 .stTextArea label {
-    font-size: 18px !important;
+    font-size: 19px !important;
     font-weight: 600 !important;
 }
 
@@ -55,15 +47,20 @@ h3 {
     line-height: 1.6 !important;
 }
 
-.stButton button {
-    min-height: 55px;
+.stButton button,
+.stFormSubmitButton button {
+    min-height: 58px;
     font-size: 17px !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
     border-radius: 10px;
 }
 
-.stDownloadButton button {
-    font-size: 16px !important;
+h2 {
+    font-size: 27px !important;
+}
+
+h3 {
+    font-size: 23px !important;
 }
 
 </style>
@@ -83,7 +80,7 @@ st.markdown(
 
 st.markdown(
     '<div class="sub-title">'
-    'Improve your English writing and transform your ideas '
+    'Improve your English and transform your ideas '
     'into professional AI prompts.'
     '</div>',
     unsafe_allow_html=True
@@ -93,92 +90,92 @@ st.divider()
 
 
 # ==========================================
-# INPUT SECTION
+# INPUT AND GENERATION OPTIONS
 # ==========================================
 
 st.subheader("📝 Input")
 
-user_input = st.text_area(
-    "Write or paste your English text:",
-    height=170,
-    placeholder="Enter your sentence, paragraph, or idea here...",
-    key="user_input"
-)
+with st.form("main_generator_form"):
 
-st.caption(
-    "Enter your English text and select one of the two options below."
-)
-
-
-# ==========================================
-# GENERATE OPTIONS
-# ==========================================
-
-st.subheader("Choose what you want to generate")
-
-col1, col2 = st.columns(2)
-
-with col1:
-
-    correct_button = st.button(
-        "✍️ Generate Correct Result",
-        use_container_width=True
+    submitted_text = st.text_area(
+        "Write or paste your English text:",
+        height=170,
+        placeholder=(
+            "Example: how you are?\n"
+            "I want to learn machine learning.\n"
+            "Explain artificial intelligence."
+        ),
+        key="main_text_input"
     )
 
-with col2:
-
-    enhance_button = st.button(
-        "✨ Enhance AI Prompt",
-        use_container_width=True
+    st.caption(
+        "Enter your sentence, paragraph, question, or idea."
     )
+
+    st.subheader("Choose what you want to generate")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        correct_button = st.form_submit_button(
+            "✍️ Generate Correct Result",
+            use_container_width=True
+        )
+
+    with col2:
+
+        enhance_button = st.form_submit_button(
+            "✨ Enhance AI Prompt",
+            use_container_width=True
+        )
 
 
 # ==========================================
-# CLEAR OLD OUTPUT WHEN NEW ACTION STARTS
+# PROCESS THE LATEST SUBMITTED INPUT
 # ==========================================
 
 if correct_button or enhance_button:
 
+    # Always use the latest submitted text.
+    current_text = submitted_text.strip()
+
+    # Clear the previous output before generating.
     st.session_state.pop("corrected_text", None)
     st.session_state.pop("original_text", None)
     st.session_state.pop("enhanced_prompt", None)
-
-    st.session_state.pop("result_input", None)
     st.session_state.pop("result_type", None)
     st.session_state.pop("result_error", None)
 
+    if not current_text:
 
-# ==========================================
-# ENGLISH CORRECTION
-# ==========================================
+        st.warning("Please enter some English text first.")
 
-if correct_button:
+    elif correct_button:
 
-    if not user_input.strip():
+        # ======================================
+        # ENGLISH CORRECTION
+        # ======================================
 
-        st.warning("Please enter your English text first.")
-
-    else:
-
-        with st.spinner("Analyzing and correcting your English..."):
+        with st.spinner(
+            "Analyzing and correcting your English..."
+        ):
 
             try:
 
-                corrected_result = correct_english(user_input)
+                result = correct_english(current_text)
 
-                if not corrected_result or not corrected_result.strip():
+                if not result or not result.strip():
 
                     raise ValueError(
                         "No corrected text was returned."
                     )
 
-                st.session_state["original_text"] = user_input.strip()
+                st.session_state["original_text"] = current_text
 
                 st.session_state["corrected_text"] = (
-                    corrected_result.strip()
+                    result.strip()
                 )
-
-                st.session_state["result_input"] = user_input.strip()
 
                 st.session_state["result_type"] = "correction"
 
@@ -187,38 +184,29 @@ if correct_button:
                 st.session_state["result_error"] = str(error)
                 st.session_state["result_type"] = "correction"
 
+    elif enhance_button:
 
-# ==========================================
-# PROFESSIONAL AI PROMPT ENHANCEMENT
-# ==========================================
-
-if enhance_button:
-
-    if not user_input.strip():
-
-        st.warning("Please enter your text first.")
-
-    else:
+        # ======================================
+        # PROFESSIONAL AI PROMPT ENHANCEMENT
+        # ======================================
 
         with st.spinner(
-            "Creating your professional AI prompt..."
+            "Gemini AI is creating your professional prompt..."
         ):
 
             try:
 
-                enhanced_result = enhance_prompt(user_input)
+                result = enhance_prompt(current_text)
 
-                if not enhanced_result or not enhanced_result.strip():
+                if not result or not result.strip():
 
                     raise ValueError(
                         "Gemini returned an empty prompt."
                     )
 
                 st.session_state["enhanced_prompt"] = (
-                    enhanced_result.strip()
+                    result.strip()
                 )
-
-                st.session_state["result_input"] = user_input.strip()
 
                 st.session_state["result_type"] = "enhancement"
 
@@ -229,33 +217,25 @@ if enhance_button:
 
 
 # ==========================================
-# DISPLAY ONLY THE SELECTED RESULT
+# DISPLAY SELECTED RESULT
 # ==========================================
 
-current_input = user_input.strip()
+result_type = st.session_state.get("result_type")
 
-result_is_current = (
-    st.session_state.get("result_input") == current_input
-)
+if result_type == "correction":
 
+    st.divider()
 
-if (
-    result_is_current
-    and st.session_state.get("result_type") == "correction"
-):
+    st.subheader("📊 English Correction Results")
 
     if st.session_state.get("result_error"):
 
         st.error(
-            "English correction failed: "
+            "Correction failed: "
             + st.session_state["result_error"]
         )
 
     else:
-
-        st.divider()
-
-        st.subheader("📊 English Correction Results")
 
         original_col, corrected_col = st.columns(2)
 
@@ -263,40 +243,26 @@ if (
 
             st.markdown("### Original Text")
 
-            st.text_area(
-                "Original",
-                value=st.session_state["original_text"],
-                height=190,
-                disabled=True,
-                key="original_display",
-                label_visibility="collapsed"
+            st.code(
+                st.session_state["original_text"],
+                language=None
             )
 
         with corrected_col:
 
             st.markdown("### Corrected Text")
 
-            st.text_area(
-                "Corrected",
-                value=st.session_state["corrected_text"],
-                height=190,
-                disabled=True,
-                key="corrected_display",
-                label_visibility="collapsed"
+            st.code(
+                st.session_state["corrected_text"],
+                language=None
             )
 
-        st.download_button(
-            "⬇️ Download Corrected Text",
-            data=st.session_state["corrected_text"],
-            file_name="corrected_english.txt",
-            mime="text/plain"
-        )
 
+elif result_type == "enhancement":
 
-elif (
-    result_is_current
-    and st.session_state.get("result_type") == "enhancement"
-):
+    st.divider()
+
+    st.subheader("🚀 Professional AI Prompt Enhancement")
 
     if st.session_state.get("result_error"):
 
@@ -307,23 +273,11 @@ elif (
 
     else:
 
-        st.divider()
+        st.markdown("### Enhanced Professional AI Prompt")
 
-        st.subheader("🚀 Professional AI Prompt Enhancement")
-
-        st.text_area(
-            "Enhanced Professional Prompt",
-            value=st.session_state["enhanced_prompt"],
-            height=280,
-            disabled=True,
-            key="enhanced_display"
-        )
-
-        st.download_button(
-            "⬇️ Download Enhanced AI Prompt",
-            data=st.session_state["enhanced_prompt"],
-            file_name="enhanced_ai_prompt.txt",
-            mime="text/plain"
+        st.code(
+            st.session_state["enhanced_prompt"],
+            language=None
         )
 
 
@@ -336,7 +290,7 @@ st.divider()
 st.markdown(
     """
     <center>
-        <p style="font-size:16px;">
+        <p style="font-size:17px;">
             Built with Python, NLP, Streamlit and Google Gemini AI ✨
         </p>
     </center>
