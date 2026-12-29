@@ -1,3 +1,5 @@
+
 streamlit
 pyspellchecker
 language-tool-python
+google-genai
