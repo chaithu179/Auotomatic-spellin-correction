@@ -41,49 +41,6 @@ st.markdown("""
 
 
 # ==========================================
-# AUTOMATIC ENGLISH CORRECTION
-# ==========================================
-
-def automatically_correct_text():
-
-    text = st.session_state.get("user_input", "").strip()
-
-    # CLEAR OLD RESULTS
-    st.session_state.pop("corrected_text", None)
-    st.session_state.pop("original_text", None)
-    st.session_state.pop("correction_error", None)
-
-    # CLEAR OLD PROMPT ENHANCEMENT
-    st.session_state.pop("enhanced_prompt", None)
-    st.session_state.pop("enhancement_input", None)
-
-    if not text:
-        return
-
-    try:
-
-        corrected = correct_english(text)
-
-        if not corrected or not corrected.strip():
-
-            st.session_state["correction_error"] = (
-                "No corrected text was returned. Please try again."
-            )
-
-            return
-
-        st.session_state["original_text"] = text
-
-        st.session_state["corrected_text"] = corrected.strip()
-
-        st.session_state["correction_input"] = text
-
-    except Exception as error:
-
-        st.session_state["correction_error"] = str(error)
-
-
-# ==========================================
 # APPLICATION HEADER
 # ==========================================
 
@@ -106,172 +63,205 @@ st.divider()
 
 
 # ==========================================
-# USER INPUT
+# INPUT SECTION
 # ==========================================
 
-st.subheader("📝 Enter Your Text")
+st.subheader("📝 Input")
 
 user_input = st.text_area(
     "Write or paste your English text:",
-    height=180,
-    placeholder=(
-        "Example: how you are? "
-        "i want to learn machine learning. "
-        "explain me about artificial intelligence."
-    ),
-    key="user_input",
-    on_change=automatically_correct_text
+    height=150,
+    placeholder="Example: how you are?",
+    key="user_input"
 )
 
 st.caption(
-    "Your English correction will update automatically when you change the input."
+    "Enter your sentence, question, paragraph, or idea."
 )
 
 
 # ==========================================
-# AUTOMATIC CORRECTION OUTPUT
+# AUTOMATIC ENGLISH CORRECTION
 # ==========================================
 
-if st.session_state.get("correction_error"):
+current_input = user_input.strip()
 
-    st.error(
-        "English correction failed: "
-        + st.session_state["correction_error"]
-    )
+# Detect whether the input has changed.
+previous_input = st.session_state.get(
+    "correction_input",
+    None
+)
+
+if current_input != previous_input:
+
+    # Clear previous correction and prompt results.
+    st.session_state.pop("corrected_text", None)
+    st.session_state.pop("original_text", None)
+    st.session_state.pop("enhanced_prompt", None)
+    st.session_state.pop("enhancement_input", None)
+    st.session_state.pop("correction_error", None)
+
+    if not current_input:
+
+        st.session_state.pop("correction_input", None)
+
+    else:
+
+        with st.spinner("Correcting your English..."):
+
+            try:
+
+                corrected_result = correct_english(current_input)
+
+                if not corrected_result or not corrected_result.strip():
+
+                    raise ValueError(
+                        "Gemini returned an empty correction."
+                    )
+
+                st.session_state["original_text"] = current_input
+
+                st.session_state["corrected_text"] = (
+                    corrected_result.strip()
+                )
+
+                # Remember which input produced this result.
+                st.session_state["correction_input"] = current_input
+
+            except Exception as error:
+
+                st.session_state["correction_input"] = current_input
+
+                st.session_state["correction_error"] = str(error)
 
 
-if (
-    st.session_state.get("corrected_text")
-    and st.session_state.get("correction_input") == user_input.strip()
-):
+# ==========================================
+# ORIGINAL AND CORRECTED TEXT
+# ==========================================
+
+if current_input:
 
     st.divider()
 
     st.subheader("📊 English Correction Results")
 
-    original_col, corrected_col = st.columns(2)
+    if st.session_state.get("correction_error"):
 
-    with original_col:
-
-        st.markdown("**Original Text**")
-
-        st.text_area(
-            "Original text",
-            value=st.session_state["original_text"],
-            height=200,
-            disabled=True,
-            key="original_display",
-            label_visibility="collapsed"
+        st.error(
+            "English correction failed: "
+            + st.session_state["correction_error"]
         )
 
-    with corrected_col:
+    elif (
+        st.session_state.get("correction_input") == current_input
+        and "corrected_text" in st.session_state
+    ):
 
-        st.markdown("**Corrected Text**")
+        original_col, corrected_col = st.columns(2)
 
-        st.text_area(
-            "Corrected text",
-            value=st.session_state["corrected_text"],
-            height=200,
-            disabled=True,
-            key="corrected_display",
-            label_visibility="collapsed"
+        with original_col:
+
+            st.markdown("**Original Text**")
+
+            st.container(border=True).write(
+                st.session_state["original_text"]
+            )
+
+        with corrected_col:
+
+            st.markdown("**Corrected Text**")
+
+            st.container(border=True).write(
+                st.session_state["corrected_text"]
+            )
+
+        st.download_button(
+            "⬇️ Download Corrected Text",
+            data=st.session_state["corrected_text"],
+            file_name="corrected_english.txt",
+            mime="text/plain"
         )
-
-    st.download_button(
-        "⬇️ Download Corrected Text",
-        data=st.session_state["corrected_text"],
-        file_name="corrected_english.txt",
-        mime="text/plain"
-    )
 
 
 # ==========================================
-# AI PROMPT ENHANCEMENT BUTTON
+# PROFESSIONAL AI PROMPT ENHANCEMENT
 # ==========================================
 
 st.divider()
 
-st.subheader("✨ Professional AI Prompt Enhancement")
+st.subheader("🚀 Professional AI Prompt Enhancement")
+
+st.write(
+    "Transform your original idea into a clear, "
+    "structured and professional AI prompt."
+)
 
 enhancement_button = st.button(
-    "Enhance AI Prompt",
+    "✨ Enhance Professional AI Prompt",
     use_container_width=True
 )
 
 
 # ==========================================
-# AI PROMPT ENHANCEMENT
+# GENERATE PROFESSIONAL AI PROMPT
 # ==========================================
 
 if enhancement_button:
 
-    if not user_input.strip():
+    if not current_input:
 
-        st.warning(
-            "Please enter some text before enhancing the prompt."
-        )
+        st.warning("Please enter your input first.")
 
     else:
 
         with st.spinner(
-            "Gemini AI is creating your professional prompt..."
+            "Generating your professional AI prompt..."
         ):
 
             try:
 
-                enhanced_result = enhance_prompt(user_input)
+                enhanced_result = enhance_prompt(current_input)
 
                 if not enhanced_result or not enhanced_result.strip():
 
-                    st.warning(
-                        "Gemini returned an empty prompt. Please try again."
+                    raise ValueError(
+                        "Gemini returned an empty prompt."
                     )
 
-                else:
+                st.session_state["enhanced_prompt"] = (
+                    enhanced_result.strip()
+                )
 
-                    st.session_state["enhanced_prompt"] = (
-                        enhanced_result.strip()
-                    )
+                st.session_state["enhancement_input"] = current_input
 
-                    st.session_state["enhancement_input"] = (
-                        user_input.strip()
-                    )
-
-                    st.success(
-                        "Professional AI prompt generated successfully!"
-                    )
+                st.success(
+                    "Professional AI prompt generated successfully!"
+                )
 
             except Exception as error:
 
                 st.error(
-                    "Unable to enhance the AI prompt."
+                    "Prompt enhancement failed: " + str(error)
                 )
-
-                st.exception(error)
 
 
 # ==========================================
-# DISPLAY ENHANCED PROMPT
+# DISPLAY PROFESSIONAL AI PROMPT
 # ==========================================
 
 if (
-    st.session_state.get("enhanced_prompt")
-    and st.session_state.get("enhancement_input") == user_input.strip()
+    st.session_state.get("enhancement_input") == current_input
+    and st.session_state.get("enhanced_prompt")
 ):
 
-    st.subheader("🚀 Enhanced Professional AI Prompt")
+    st.markdown("**Enhanced Professional AI Prompt**")
 
-    st.text_area(
-        "Enhanced prompt",
-        value=st.session_state["enhanced_prompt"],
-        height=280,
-        disabled=True,
-        key="enhanced_display",
-        label_visibility="collapsed"
+    st.container(border=True).write(
+        st.session_state["enhanced_prompt"]
     )
 
     st.download_button(
-        "⬇️ Download Enhanced Prompt",
+        "⬇️ Download Enhanced AI Prompt",
         data=st.session_state["enhanced_prompt"],
         file_name="enhanced_ai_prompt.txt",
         mime="text/plain"
