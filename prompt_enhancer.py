@@ -2,69 +2,128 @@
 import streamlit as st
 from google import genai
 
-# INITIALIZE GEMINI CLIENT
-client = genai.Client(
-    api_key=st.secrets["GEMINI_API_KEY"]
-)
 
-def enhance_prompt(user_text):
+# ==========================================
+# GEMINI CLIENT INITIALIZATION
+# ==========================================
 
-    if not user_text or not user_text.strip():
+def get_gemini_client():
+
+    api_key = st.secrets.get("GEMINI_API_KEY")
+
+    if not api_key:
+        raise ValueError("Gemini API key is missing.")
+
+    return genai.Client(api_key=api_key)
+
+
+# ==========================================
+# AI ENGLISH CORRECTION ENGINE
+# ==========================================
+
+def enhance_prompt(user_input):
+
+    if not user_input or not user_input.strip():
         return ""
 
-    try:
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
-            contents=f"""
-You are an advanced English Grammar and Sentence
-Formation Correction System.
+    client = get_gemini_client()
 
-Your job is to correct ANY English input, including
-unseen sentences and paragraphs.
+    instruction = f"""
+You are an advanced AI-powered English Language
+Correction and Professional Writing Assistant.
 
-CORRECTION TASKS:
+Your responsibility is to analyze and correct
+the user's complete input intelligently.
 
-1. Correct spelling mistakes.
-2. Correct grammar mistakes.
-3. Correct incorrect sentence structure and word order.
-4. Add missing helping verbs and other necessary words.
-5. Correct tense, subject-verb agreement, articles,
-   prepositions and pronouns.
-6. Correct punctuation and capitalization.
-7. Make unnatural English sound natural and fluent.
+IMPORTANT:
+Do not rely on predefined sentences or examples.
+Apply English language understanding to every
+new and unfamiliar input.
 
-CRITICAL REQUIREMENTS:
+PERFORM THE FOLLOWING TASKS:
 
-- Do not simply capitalize the first letter.
-- Do not blindly preserve incorrect word order.
-- Check whether the complete sentence is grammatically correct.
-- Reconstruct the sentence when its structure is incorrect.
-- Understand the intended meaning before correcting.
-- Preserve the original meaning.
-- Do not add unnecessary information.
-- Do not change already-correct sentences unnecessarily.
-- Correct questions, statements, commands and paragraphs.
-- Perform a final grammar check on your corrected output.
-- Return ONLY the corrected text, without explanations.
+1. SPELLING CORRECTION
+Identify and correct spelling mistakes.
 
-Example:
-Input: how you are
-Corrected: How are you?
+2. GRAMMAR CORRECTION
+Correct grammatical errors involving nouns,
+pronouns, verbs, adjectives, adverbs, articles,
+prepositions and conjunctions.
 
-This example illustrates sentence restructuring.
-Apply the same grammatical reasoning to ALL inputs,
-not only this example.
+3. SENTENCE FORMATION
+Identify incorrect word order, incomplete
+sentences and incorrect sentence structures.
+Reconstruct sentences into grammatically
+correct and natural English.
 
-TEXT TO CORRECT:
-{user_text}
+4. REPETITION REMOVAL
+Identify accidental repeated words,
+unnecessary duplicate phrases and redundant
+expressions. Remove them without losing meaning.
+Preserve intentional repetition.
+
+5. TENSE CORRECTION
+Correct past, present and future tense errors.
+
+6. SUBJECT-VERB AGREEMENT
+Correct errors involving singular and plural
+subjects, verbs and auxiliary verbs.
+
+7. MISSING WORD CORRECTION
+Identify missing helping verbs, articles,
+prepositions and other necessary words.
+
+8. PUNCTUATION AND CAPITALIZATION
+Correct punctuation, sentence boundaries,
+capital letters and lowercase letters.
+
+9. NATURAL ENGLISH REWRITING
+Convert awkward or unnatural expressions
+into fluent, clear and understandable English.
+
+10. PROFESSIONAL LANGUAGE ENHANCEMENT
+Improve clarity, vocabulary and sentence quality
+when the input requires professional communication.
+Do not unnecessarily make simple sentences complex.
+
+11. MEANING PRESERVATION
+Understand the user's original intention.
+Never invent facts, personal information or
+unsupported details.
+
+12. CONTEXTUAL UNDERSTANDING
+Consider the complete input before correcting.
+Handle questions, statements, commands,
+paragraphs and professional requests.
+
+13. FINAL VALIDATION
+Review the corrected output again.
+Ensure that grammar, spelling, sentence formation
+and punctuation are correct.
+
+STRICT OUTPUT RULES:
+
+- Correct all identifiable language errors.
+- Do not merely capitalize the first letter.
+- Do not preserve incorrect word order.
+- Do not remove meaningful information.
+- Do not unnecessarily change correct sentences.
+- Do not provide explanations or correction notes.
+- Return only the final corrected English text.
+
+USER INPUT:
+
+{user_input}
+
+FINAL CORRECTED OUTPUT:
 """
-        )
 
-        if response.text:
-            return response.text.strip()
+    response = client.models.generate_content(
+        model="gemini-3.5-flash-lite",
+        contents=instruction
+    )
 
-        return "Unable to generate correction."
+    if not response.text:
+        raise ValueError("AI correction returned an empty response.")
 
-    except Exception as e:
-        return f"Correction error: {e}"
-        
+    return response.text.strip()
