@@ -41,6 +41,17 @@ st.markdown("""
 
 
 # ==========================================
+# CLEAR PREVIOUS RESULTS
+# ==========================================
+
+def clear_previous_results():
+
+    st.session_state.pop("corrected_text", None)
+    st.session_state.pop("original_text", None)
+    st.session_state.pop("enhanced_prompt", None)
+
+
+# ==========================================
 # APPLICATION HEADER
 # ==========================================
 
@@ -75,7 +86,9 @@ user_input = st.text_area(
         "Example: how you are? "
         "i want to learn machine learning. "
         "explain me about artificial intelligence."
-    )
+    ),
+    key="user_input",
+    on_change=clear_previous_results
 )
 
 st.caption(
@@ -133,6 +146,7 @@ if correction_button:
                 else:
 
                     st.session_state["original_text"] = user_input
+
                     st.session_state["corrected_text"] = (
                         corrected_text.strip()
                     )
