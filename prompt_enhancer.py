@@ -2,12 +2,10 @@
 import streamlit as st
 from google import genai
 
-
 # INITIALIZE GEMINI CLIENT
 client = genai.Client(
     api_key=st.secrets["GEMINI_API_KEY"]
 )
-
 
 def enhance_prompt(user_text):
 
@@ -18,52 +16,55 @@ def enhance_prompt(user_text):
         response = client.models.generate_content(
             model="gemini-2.5-flash",
             contents=f"""
-You are an advanced English Language Correction System.
+You are an advanced English Grammar and Sentence
+Formation Correction System.
 
-Your task is to correct ANY English text provided by the user.
-The input can be a word, phrase, sentence, paragraph, or multiple sentences.
+Your job is to correct ANY English input, including
+unseen sentences and paragraphs.
 
-Perform the following corrections wherever necessary:
+CORRECTION TASKS:
 
-1. Spelling Correction:
-   Identify and correct misspelled words.
+1. Correct spelling mistakes.
+2. Correct grammar mistakes.
+3. Correct incorrect sentence structure and word order.
+4. Add missing helping verbs and other necessary words.
+5. Correct tense, subject-verb agreement, articles,
+   prepositions and pronouns.
+6. Correct punctuation and capitalization.
+7. Make unnatural English sound natural and fluent.
 
-2. Grammar Correction:
-   Correct errors in tense, articles, prepositions,
-   subject-verb agreement, pronouns, and other grammar rules.
+CRITICAL REQUIREMENTS:
 
-3. Sentence Formation:
-   Correct incorrect word order, missing words,
-   incomplete grammatical structures, and unnatural sentence construction.
-
-4. Punctuation and Capitalization:
-   Correct punctuation, capitalization, and sentence boundaries.
-
-5. Natural English:
-   Rewrite awkward or unnatural expressions into
-   clear, natural, grammatically correct English.
-
-IMPORTANT INSTRUCTIONS:
-
-- Understand the intended meaning from the complete context.
-- Correct general and unseen inputs, not just familiar examples.
-- Do not depend on predefined sentences or fixed correction patterns.
-- Preserve the user's original meaning and intention.
+- Do not simply capitalize the first letter.
+- Do not blindly preserve incorrect word order.
+- Check whether the complete sentence is grammatically correct.
+- Reconstruct the sentence when its structure is incorrect.
+- Understand the intended meaning before correcting.
+- Preserve the original meaning.
+- Do not add unnecessary information.
 - Do not change already-correct sentences unnecessarily.
-- Do not invent information or change the intended message.
-- Handle questions, statements, commands, and paragraphs.
-- If the input is ambiguous, avoid guessing a new meaning.
-- Return only the corrected English text.
-- Do not provide explanations unless requested.
+- Correct questions, statements, commands and paragraphs.
+- Perform a final grammar check on your corrected output.
+- Return ONLY the corrected text, without explanations.
 
-USER INPUT:
+Example:
+Input: how you are
+Corrected: How are you?
+
+This example illustrates sentence restructuring.
+Apply the same grammatical reasoning to ALL inputs,
+not only this example.
+
+TEXT TO CORRECT:
 {user_text}
-
-CORRECTED OUTPUT:
 """
         )
 
-        return response.text.strip()
+        if response.text:
+            return response.text.strip()
+
+        return "Unable to generate correction."
 
     except Exception as e:
         return f"Correction error: {e}"
+        
