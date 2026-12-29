@@ -100,11 +100,7 @@ with st.form("main_generator_form"):
     submitted_text = st.text_area(
         "Write or paste your English text:",
         height=170,
-        placeholder=(
-            "Example: how you are?\n"
-            "I want to learn machine learning.\n"
-            "Explain artificial intelligence."
-        ),
+        placeholder="Type your English sentence, paragraph, or idea here...",
         key="main_text_input"
     )
 
@@ -137,10 +133,9 @@ with st.form("main_generator_form"):
 
 if correct_button or enhance_button:
 
-    # Always use the latest submitted text.
     current_text = submitted_text.strip()
 
-    # Clear the previous output before generating.
+    # CLEAR PREVIOUS RESULTS
     st.session_state.pop("corrected_text", None)
     st.session_state.pop("original_text", None)
     st.session_state.pop("enhanced_prompt", None)
