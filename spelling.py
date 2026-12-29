@@ -3,9 +3,37 @@ import re
 from spellchecker import SpellChecker
 
 
+# ==========================================
 # LOAD ENGLISH SPELLING DICTIONARY
-spell = SpellChecker()
+# ==========================================
 
+spell = SpellChecker(language="en")
+
+
+# ==========================================
+# REDUCE EXCESSIVE REPEATED LETTERS
+# ==========================================
+
+def correct_repeated_letters(sentence):
+
+    if not sentence or not sentence.strip():
+        return ""
+
+    def normalize_word(match):
+
+        word = match.group(0)
+
+        # CUSTOMIZE THIS: Maximum consecutive repeated letters
+        normalized = re.sub(r"(.)\1{2,}", r"\1\1", word)
+
+        return normalized
+
+    return re.sub(r"[A-Za-z]+", normalize_word, sentence)
+
+
+# ==========================================
+# ENGLISH SPELLING CORRECTION
+# ==========================================
 
 def correct_spelling(sentence):
 
@@ -13,6 +41,7 @@ def correct_spelling(sentence):
         return ""
 
     words = re.findall(r"\w+|[^\w\s]|\s+", sentence)
+
     corrected_words = []
 
     for word in words:
@@ -22,22 +51,32 @@ def correct_spelling(sentence):
             corrected_words.append(word)
             continue
 
-        # REDUCE EXCESSIVE REPEATED LETTERS
-        normalized = re.sub(r"(.)\1{2,}", r"\1\1", word.lower())
+        # PRESERVE ORIGINAL CAPITALIZATION
+        original_word = word
 
-        # CHECK ENGLISH SPELLING
+        normalized = re.sub(
+            r"(.)\1{2,}",
+            r"\1\1",
+            word.lower()
+        )
+
+        # CHECK SPELLING
         if normalized in spell:
             corrected = normalized
+
         else:
-            corrected = spell.correction(normalized)
+            suggestion = spell.correction(normalized)
 
-        if corrected is None:
-            corrected = normalized
+            if suggestion is None:
+                corrected = normalized
+            else:
+                corrected = suggestion
 
-        # PRESERVE CAPITALIZATION
-        if word.isupper():
+        # RESTORE CAPITALIZATION
+        if original_word.isupper():
             corrected = corrected.upper()
-        elif word.istitle():
+
+        elif original_word.istitle():
             corrected = corrected.capitalize()
 
         corrected_words.append(corrected)
@@ -45,12 +84,24 @@ def correct_spelling(sentence):
     return "".join(corrected_words)
 
 
-# TEST SPELLING CORRECTION
+# ==========================================
+# TEST THE SPELLING MODULE
+# ==========================================
+
 if __name__ == "__main__":
 
-    # CUSTOMIZE THIS: TEST ANY SENTENCE
-    text = "she is an gfiood girlllll"
+    # CUSTOMIZE THIS: TEST ANY ENGLISH SENTENCE
 
-    print("Original Text:", text)
-    print("Corrected Text:", correct_spelling(text))
+    user_text = "she is an gfiood girlllll"
 
+    print("Original Text:", user_text)
+
+    print(
+        "Repeated Letter Correction:",
+        correct_repeated_letters(user_text)
+    )
+
+    print(
+        "Spelling Correction:",
+        correct_spelling(user_text)
+    )
