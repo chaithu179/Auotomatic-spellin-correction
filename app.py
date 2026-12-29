@@ -3,41 +3,48 @@ import re
 import streamlit as st
 import language_tool_python
 from spellchecker import SpellChecker
+from prompt_enhancer import enhance_prompt
 
 
-# =====================================
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
+
+st.set_page_config(
+    page_title="AI Automatic Prompt Correction",
+    page_icon="✍️",
+    layout="centered"
+)
+
+
+# ==========================================
 # INITIALIZE CORRECTION TOOLS
-# =====================================
+# ==========================================
 
 @st.cache_resource
-def load_correction_tools():
-
+def load_tools():
     spell = SpellChecker()
     grammar = language_tool_python.LanguageTool("en-US")
-
     return spell, grammar
 
 
-spell, grammar_tool = load_correction_tools()
+spell, grammar_tool = load_tools()
 
 
-# =====================================
-# STEP 1: HANDLE REPEATED LETTERS
-# =====================================
+# ==========================================
+# STEP 1: REPEATED LETTER CORRECTION
+# ==========================================
 
-def normalize_repeated_letters(word):
+def correct_repeated_letters(word):
 
-    # KEEP CORRECTLY SPELLED WORDS UNCHANGED
     if word.lower() in spell:
         return word
 
-    # FIND WORDS WITH EXCESSIVE REPEATED LETTERS
     pattern = r"(.)\1{2,}"
 
     if not re.search(pattern, word.lower()):
         return word
 
-    # TRY REDUCING REPEATED LETTERS
     for count in [2, 1]:
 
         candidate = re.sub(
@@ -46,16 +53,15 @@ def normalize_repeated_letters(word):
             word.lower()
         )
 
-        # ACCEPT ONLY WORDS IN THE DICTIONARY
         if candidate in spell:
             return candidate
 
     return word
 
 
-# =====================================
-# STEP 2: AUTOMATIC SPELLING CORRECTION
-# =====================================
+# ==========================================
+# STEP 2: SPELLING CORRECTION
+# ==========================================
 
 def correct_spelling(text):
 
@@ -64,134 +70,279 @@ def correct_spelling(text):
         text
     )
 
-    corrected_words = []
+    result = []
 
     for word in words:
 
         if not word.isalpha():
-            corrected_words.append(word)
+            result.append(word)
             continue
 
-        # HANDLE EXCESSIVE REPEATED LETTERS
-        normalized = normalize_repeated_letters(word)
+        normalized = correct_repeated_letters(word)
 
-        # CHECK ENGLISH SPELLING
         if normalized.lower() in spell:
             corrected = normalized
-
         else:
-            corrected = spell.correction(normalized)
+            corrected = spell.correction(normalized.lower())
 
         if corrected is None:
             corrected = normalized
 
-        # PRESERVE CAPITALIZATION
         if word.isupper():
             corrected = corrected.upper()
 
         elif word.istitle():
             corrected = corrected.capitalize()
 
-        corrected_words.append(corrected)
+        result.append(corrected)
 
-    return "".join(corrected_words)
+    return "".join(result)
 
 
-# =====================================
-# STEP 3: AUTOMATIC GRAMMAR CORRECTION
-# =====================================
+# ==========================================
+# STEP 3: REMOVE REPEATED WORDS
+# ==========================================
+
+def remove_repeated_words(text):
+
+    # REMOVE IMMEDIATE ACCIDENTAL DUPLICATES
+
+    pattern = r"\b(\w+)(\s+\1\b)+"
+
+    return re.sub(
+        pattern,
+        lambda match: match.group(1),
+        text,
+        flags=re.IGNORECASE
+    )
+
+
+# ==========================================
+# STEP 4: GRAMMAR CORRECTION
+# ==========================================
 
 def correct_grammar(text):
 
-    if not text or not text.strip():
+    if not text.strip():
         return ""
 
-    # DETECT GRAMMAR MISTAKES
-    mistakes = grammar_tool.check(text)
+    matches = grammar_tool.check(text)
 
-    # APPLY GRAMMAR CORRECTIONS
     corrected = language_tool_python.utils.correct(
         text,
-        mistakes
+        matches
     )
 
     return corrected.strip()
 
 
-# =====================================
-# STEP 4: COMPLETE CORRECTION SYSTEM
-# =====================================
+# ==========================================
+# STEP 5: COMPLETE ENGLISH CORRECTION
+# ==========================================
 
-def correct_text(original_text):
+def correct_text(text):
 
-    if not original_text or not original_text.strip():
+    if not text or not text.strip():
         return ""
 
-    # FIRST: SPELLING CORRECTION
-    spelling_result = correct_spelling(original_text)
+    result = remove_repeated_words(text)
 
-    # SECOND: GRAMMAR CORRECTION
-    grammar_result = correct_grammar(spelling_result)
+    result = correct_spelling(result)
 
-    return grammar_result
+    result = correct_grammar(result)
+
+    return result.strip()
 
 
-# =====================================
-# STEP 5: STREAMLIT WEB APPLICATION
-# =====================================
+# ==========================================
+# STEP 6: PROFESSIONAL USER INTERFACE
+# ==========================================
 
-st.set_page_config(
-    page_title="SmartText AI",
-    page_icon="✍️",
-    layout="centered"
+st.markdown("""
+<style>
+
+.main-title {
+    text-align: center;
+    font-size: 34px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    text-align: center;
+    color: #808080;
+    font-size: 15px;
+    margin-bottom: 25px;
+}
+
+div.stButton > button {
+    width: 100%;
+    border-radius: 10px;
+    height: 45px;
+    font-weight: 600;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# ==========================================
+# ==========================================
+# STEP 7: APPLICATION HEADER
+# ==========================================
+
+st.markdown(
+    '<div class="main-title">✍️ AI Automatic Prompt Correction</div>',
+    unsafe_allow_html=True
 )
 
-st.title("SmartText AI")
-
-st.subheader(
-    "Automatic English Spelling and Grammar Correction"
+st.markdown(
+    '<div class="subtitle">Correct your English and transform simple requests into professional AI prompts.</div>',
+    unsafe_allow_html=True
 )
 
-st.write(
-    "Enter English text with spelling, grammar, "
-    "repeated-letter or sentence-formation mistakes."
-)
+st.divider()
 
-# CUSTOMIZE THIS: CHANGE THE PLACEHOLDER IF NEEDED
+
+# ==========================================
+# STEP 8: USER INPUT
+# ==========================================
+
+st.subheader("📝 Enter Your Text")
+
 user_text = st.text_area(
-    "Enter your original text:",
-    placeholder="Type any English sentence here...",
-    height=160
+    "Your input",
+    placeholder="Example: explain machine learning",
+    height=180,
+    label_visibility="collapsed"
 )
 
-if st.button("Correct My Text", type="primary"):
+
+# ==========================================
+# STEP 9: PROCESS INPUT
+# ==========================================
+
+if st.button("✨ Correct and Enhance My Prompt", type="primary"):
 
     if not user_text.strip():
 
-        st.warning("Please enter some text.")
+        st.warning("Please enter some text first.")
 
     else:
 
         try:
 
-            with st.spinner("Correcting your English..."):
+            # ENGLISH CORRECTION
+
+            with st.spinner("Checking spelling and grammar..."):
 
                 corrected_text = correct_text(user_text)
 
-            st.subheader("Original Text")
-            st.write(user_text)
+            # AI PROMPT ENHANCEMENT
 
-            st.subheader("Corrected Text")
-            st.success(corrected_text)
+            with st.spinner("Gemini AI is enhancing your prompt..."):
 
-            if corrected_text == user_text:
-                st.info(
-                    "No changes were suggested by the correction tools."
-                )
+                enhanced_prompt = enhance_prompt(corrected_text)
+
+            st.session_state["original_text"] = user_text
+            st.session_state["corrected_text"] = corrected_text
+            st.session_state["enhanced_prompt"] = enhanced_prompt
+
+            st.success("Correction and prompt enhancement completed!")
 
         except Exception as error:
 
-            st.error(
-                f"Something went wrong: {error}"
-            )
+            st.error(f"Processing error: {error}")
+
+
+# ==========================================
+# STEP 10: DISPLAY RESULTS
+# ==========================================
+
+if "corrected_text" in st.session_state:
+
+    st.divider()
+
+    # ORIGINAL INPUT
+
+    st.subheader("📄 Original Input")
+
+    st.text_area(
+        "Original",
+        value=st.session_state["original_text"],
+        height=100,
+        disabled=True,
+        label_visibility="collapsed",
+        key="original_result"
+    )
+
+    # CORRECTED ENGLISH
+
+    st.subheader("✅ Corrected English")
+
+    st.text_area(
+        "Corrected",
+        value=st.session_state["corrected_text"],
+        height=120,
+        disabled=True,
+        label_visibility="collapsed",
+        key="corrected_result"
+    )
+
+    st.caption("Copy your corrected English text:")
+
+    st.code(
+        st.session_state["corrected_text"],
+        language=None
+    )
+
+    # ENHANCED PROMPT
+
+    st.subheader("🚀 AI-Enhanced Professional Prompt")
+
+    st.text_area(
+        "Enhanced prompt",
+        value=st.session_state["enhanced_prompt"],
+        height=260,
+        disabled=True,
+        label_visibility="collapsed",
+        key="enhanced_result"
+    )
+
+    st.caption("Copy your enhanced professional prompt:")
+
+    st.code(
+        st.session_state["enhanced_prompt"],
+        language=None
+    )
+
+
+# ==========================================
+# STEP 11: CLEAR RESULTS
+# ==========================================
+
+if st.button("🗑️ Clear Results"):
+
+    for key in [
+        "original_text",
+        "corrected_text",
+        "enhanced_prompt"
+    ]:
+
+        st.session_state.pop(key, None)
+
+    st.rerun()
+
+
+# ==========================================
+# FOOTER
+# ==========================================
+
+st.divider()
+
+st.caption(
+    "AI Automatic Prompt Correction System | "
+    "Python | Streamlit | PySpellChecker | "
+    "LanguageTool | Google Gemini"
+)
 
