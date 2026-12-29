@@ -41,7 +41,7 @@ st.markdown("""
 
 
 # ==========================================
-# CLEAR PREVIOUS RESULTS
+# CLEAR PREVIOUS RESULTS WHEN INPUT CHANGES
 # ==========================================
 
 def clear_previous_results():
@@ -49,6 +49,9 @@ def clear_previous_results():
     st.session_state.pop("corrected_text", None)
     st.session_state.pop("original_text", None)
     st.session_state.pop("enhanced_prompt", None)
+
+    st.session_state.pop("correction_input", None)
+    st.session_state.pop("enhancement_input", None)
 
 
 # ==========================================
@@ -151,6 +154,12 @@ if correction_button:
                         corrected_text.strip()
                     )
 
+                    st.session_state["correction_input"] = user_input
+
+                    # Clear the previous enhanced prompt
+                    st.session_state.pop("enhanced_prompt", None)
+                    st.session_state.pop("enhancement_input", None)
+
                     st.success(
                         "English correction completed successfully!"
                     )
@@ -168,7 +177,10 @@ if correction_button:
 # DISPLAY CORRECTION RESULTS
 # ==========================================
 
-if "corrected_text" in st.session_state:
+if (
+    "corrected_text" in st.session_state
+    and st.session_state.get("correction_input") == user_input
+):
 
     st.divider()
 
@@ -244,6 +256,13 @@ if enhancement_button:
                         enhanced_result.strip()
                     )
 
+                    st.session_state["enhancement_input"] = user_input
+
+                    # Clear previous correction result
+                    st.session_state.pop("corrected_text", None)
+                    st.session_state.pop("original_text", None)
+                    st.session_state.pop("correction_input", None)
+
                     st.success(
                         "Professional AI prompt generated successfully!"
                     )
@@ -261,7 +280,10 @@ if enhancement_button:
 # DISPLAY ENHANCED PROMPT
 # ==========================================
 
-if "enhanced_prompt" in st.session_state:
+if (
+    "enhanced_prompt" in st.session_state
+    and st.session_state.get("enhancement_input") == user_input
+):
 
     st.divider()
 
